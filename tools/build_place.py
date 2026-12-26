@@ -108,6 +108,13 @@ prop(lighting, "float", "Brightness", "2")
 color = prop(lighting, "Color3", "FogColor", "")
 for axis, number in zip("RGB", (125, 141, 133)):
     ET.SubElement(color, axis).text = str(number / 255)
+server = item(place, "ServerScriptService", "ServerScriptService")
+script = item(server, "Script", "Survival")
+prop(script, "ProtectedString", "Source", (ROOT / "src/Survival.server.lua").read_text())
+starter = item(place, "StarterPlayer", "StarterPlayer")
+starter_scripts = item(starter, "StarterPlayerScripts", "StarterPlayerScripts")
+client = item(starter_scripts, "LocalScript", "SurvivalHUD")
+prop(client, "ProtectedString", "Source", (ROOT / "src/Survival.client.lua").read_text())
 
 output = ROOT / "LastLightOutpost.rbxlx"
 ET.indent(place, space="  ")
