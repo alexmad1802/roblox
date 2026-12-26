@@ -133,8 +133,14 @@ local function spawnInfected(station)
 			if target and target.Parent and target.Parent.PrimaryPart then
 				humanoid:MoveTo(target.Parent.PrimaryPart.Position)
 				if distance < 4.5 and os.clock() - lastHit > 1.5 then
-					lastHit = os.clock()
-					target:TakeDamage(9)
+					local params = RaycastParams.new()
+					params.FilterDescendantsInstances = {model}
+					params.FilterType = Enum.RaycastFilterType.Exclude
+					local hit = Workspace:Raycast(root.Position, target.Parent.PrimaryPart.Position - root.Position, params)
+					if hit and hit.Instance:IsDescendantOf(target.Parent) then
+						lastHit = os.clock()
+						target:TakeDamage(9)
+					end
 				end
 			else
 				humanoid:MoveTo(station + Vector3.new(math.random(-20, 20), 0, math.random(-20, 20)))
