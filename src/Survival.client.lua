@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
+local mouse = player:GetMouse()
 local combat = ReplicatedStorage:WaitForChild("SurvivalCombat")
 
 local screen = Instance.new("ScreenGui")
@@ -49,13 +50,16 @@ local function refresh()
 end
 for _, stat in ipairs({"Food", "Water", "Ammo", "Bandages", "Rations", "Canteens"}) do player:GetAttributeChangedSignal(stat):Connect(refresh) end
 local function onCharacter(character)
-	local humanoid = character:WaitForChild("Humanoid")	humanoid.HealthChanged:Connect(refresh)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.HealthChanged:Connect(refresh)
 	refresh()
 	character.ChildAdded:Connect(function(child)
 		if not child:IsA("Tool") then return end
 		child.Activated:Connect(function()
-			local camera = workspace.CurrentCamera
-			if camera then combat:FireServer(child.Name, camera.CFrame.LookVector) end
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if not root then return end
+			local aim = mouse.Hit.Position - (root.Position + Vector3.new(0, 1.5, 0))
+			if aim.Magnitude > 0 then combat:FireServer(child.Name, aim.Unit) end
 		end)
 	end)
 end
