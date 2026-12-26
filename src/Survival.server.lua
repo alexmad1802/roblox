@@ -194,20 +194,22 @@ end
 
 combat.OnServerEvent:Connect(attack)
 
-Players.PlayerAdded:Connect(function(player)
+local function initializePlayer(player)
 	player:SetAttribute("Food", 75)
 	player:SetAttribute("Water", 75)
 	player:SetAttribute("Ammo", 12)
 	player:SetAttribute("Bandages", 2)
 	player:SetAttribute("Rations", 1)
 	player:SetAttribute("Canteens", 1)
-	player.CharacterAdded:Connect(function(character)
+	local function onCharacter(character)
 		local human = character:WaitForChild("Humanoid")
 		task.wait(0.2)
 		createTool("Hatchet", "Close-range: click to swing", Color3.fromRGB(104, 104, 104)).Parent = player:WaitForChild("Backpack")
 		createTool("Rusty Pistol", "Click to fire; scavenged ammo", Color3.fromRGB(53, 55, 57)).Parent = player.Backpack
 		human.Died:Connect(function() nextAttack[player] = nil end)
-	end)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then task.spawn(onCharacter, player.Character) end
 	task.spawn(function()
 		while player.Parent do
 			task.wait(12)
@@ -222,5 +224,7 @@ Players.PlayerAdded:Connect(function(player)
 			end
 		end
 	end)
-end)
+end
+Players.PlayerAdded:Connect(initializePlayer)
+for _, player in ipairs(Players:GetPlayers()) do task.spawn(initializePlayer, player) end
 Players.PlayerRemoving:Connect(function(player) nextAttack[player] = nil end)
