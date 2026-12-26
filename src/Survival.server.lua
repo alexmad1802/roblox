@@ -105,6 +105,7 @@ local function spawnInfected(station)
 	infectedPart(model, "Left Leg", Vector3.new(0.8, 2, 0.8), position + Vector3.new(-0.5, -1.9, 0), Color3.fromRGB(48, 57, 63), root)
 	infectedPart(model, "Right Leg", Vector3.new(0.8, 2, 0.8), position + Vector3.new(0.5, -1.9, 0), Color3.fromRGB(48, 57, 63), root)
 	local humanoid = Instance.new("Humanoid")
+	humanoid.RequiresNeck = false
 	humanoid.MaxHealth = 65
 	humanoid.Health = 65
 	humanoid.WalkSpeed = 9
