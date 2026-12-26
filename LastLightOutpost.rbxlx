@@ -6127,6 +6127,7 @@ local function spawnInfected(station)
 	infectedPart(model, "Left Leg", Vector3.new(0.8, 2, 0.8), position + Vector3.new(-0.5, -1.9, 0), Color3.fromRGB(48, 57, 63), root)
 	infectedPart(model, "Right Leg", Vector3.new(0.8, 2, 0.8), position + Vector3.new(0.5, -1.9, 0), Color3.fromRGB(48, 57, 63), root)
 	local humanoid = Instance.new("Humanoid")
+	humanoid.RequiresNeck = false
 	humanoid.MaxHealth = 65
 	humanoid.Health = 65
 	humanoid.WalkSpeed = 9
@@ -6216,20 +6217,22 @@ end
 
 combat.OnServerEvent:Connect(attack)
 
-Players.PlayerAdded:Connect(function(player)
+local function initializePlayer(player)
 	player:SetAttribute("Food", 75)
 	player:SetAttribute("Water", 75)
 	player:SetAttribute("Ammo", 12)
 	player:SetAttribute("Bandages", 2)
 	player:SetAttribute("Rations", 1)
 	player:SetAttribute("Canteens", 1)
-	player.CharacterAdded:Connect(function(character)
+	local function onCharacter(character)
 		local human = character:WaitForChild("Humanoid")
 		task.wait(0.2)
 		createTool("Hatchet", "Close-range: click to swing", Color3.fromRGB(104, 104, 104)).Parent = player:WaitForChild("Backpack")
 		createTool("Rusty Pistol", "Click to fire; scavenged ammo", Color3.fromRGB(53, 55, 57)).Parent = player.Backpack
 		human.Died:Connect(function() nextAttack[player] = nil end)
-	end)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then task.spawn(onCharacter, player.Character) end
 	task.spawn(function()
 		while player.Parent do
 			task.wait(12)
@@ -6244,7 +6247,9 @@ Players.PlayerAdded:Connect(function(player)
 			end
 		end
 	end)
-end)
+end
+Players.PlayerAdded:Connect(initializePlayer)
+for _, player in ipairs(Players:GetPlayers()) do task.spawn(initializePlayer, player) end
 Players.PlayerRemoving:Connect(function(player) nextAttack[player] = nil end)
 </ProtectedString>
       </Properties>
@@ -6254,17 +6259,29 @@ Players.PlayerRemoving:Connect(function(player) nextAttack[player] = nil end)
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="RBX260">
+    <Item class="StarterCharacterScripts" referent="RBX260">
+      <Properties>
+        <string name="Name">StarterCharacterScripts</string>
+      </Properties>
+      <Item class="LocalScript" referent="RBX261">
+        <Properties>
+          <string name="Name">Health</string>
+          <ProtectedString name="Source" />
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="StarterPlayerScripts" referent="RBX262">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="RBX261">
+      <Item class="LocalScript" referent="RBX263">
         <Properties>
           <string name="Name">SurvivalHUD</string>
           <ProtectedString name="Source">local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
+local mouse = player:GetMouse()
 local combat = ReplicatedStorage:WaitForChild("SurvivalCombat")
 
 local screen = Instance.new("ScreenGui")
@@ -6312,13 +6329,16 @@ local function refresh()
 end
 for _, stat in ipairs({"Food", "Water", "Ammo", "Bandages", "Rations", "Canteens"}) do player:GetAttributeChangedSignal(stat):Connect(refresh) end
 local function onCharacter(character)
-	local humanoid = character:WaitForChild("Humanoid")	humanoid.HealthChanged:Connect(refresh)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.HealthChanged:Connect(refresh)
 	refresh()
 	character.ChildAdded:Connect(function(child)
 		if not child:IsA("Tool") then return end
 		child.Activated:Connect(function()
-			local camera = workspace.CurrentCamera
-			if camera then combat:FireServer(child.Name, camera.CFrame.LookVector) end
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if not root then return end
+			local aim = mouse.Hit.Position - (root.Position + Vector3.new(0, 1.5, 0))
+			if aim.Magnitude &gt; 0 then combat:FireServer(child.Name, aim.Unit) end
 		end)
 	end)
 end
